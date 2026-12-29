@@ -1,0 +1,213 @@
+<!doctype html><html lang="lo"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ປະເມີນການອົບຮົມ KoboToolbox</title>
+<meta name="claude:search" content="Lao-language pre and post training assessment for KoboToolbox form building. Participants answer a 10-question quiz; a facilitator area compares results and exports reports.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao+Looped:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5fb;--c:#fff;--t:#1d2247;--a:#2e3a8c;--g:#c99a2e;--l:#d8dcec;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#11142a;--c:#1b1f3b;--t:#eceefb;--a:#7d8ae0;--l:#353b66}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11142a;--c:#1b1f3b;--t:#eceefb;--a:#7d8ae0;--l:#353b66}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.7 'Noto Sans Lao Looped',sans-serif}
+main{max-width:760px;margin:auto;padding:16px}.k{background:var(--c);border-radius:16px;padding:18px;margin:12px 0;border-top:4px solid var(--g)}
+h1{font-size:1.5rem;color:var(--a);line-height:1.5}button,input,select,textarea{font:inherit;color:var(--t);background:var(--c);border:1.5px solid var(--l);border-radius:10px;padding:8px 14px;max-width:100%}
+button{cursor:pointer}.p{background:var(--a);border-color:var(--a);color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+label{display:block;margin:8px 0}label>*{display:block;width:100%}.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border:1px solid var(--l);padding:6px;text-align:left}
+.o{display:block;width:100%;text-align:left;margin:8px 0;position:relative}.ok{background:#1f8a5b;color:#fff}.no{background:#b8423b;color:#fff}
+.pop{background:var(--g);color:#1d2247;border-radius:14px;padding:8px 14px;margin:-2px 0 10px;animation:p .3s}@keyframes p{from{transform:scale(.6)}}
+.grid{max-height:60vh;overflow:auto;margin:8px 0}.grid th,.grid td{white-space:nowrap}.grid th{position:sticky;top:0;background:var(--c)}.grid th,.grid td{padding:3px 8px;line-height:1.5}.grid tbody tr{cursor:pointer}.grid tr.rej td{text-decoration:line-through;opacity:.5}.grid td.g{color:#1f8a5b}.grid td.r{color:#d0483f}.grid tr.on{outline:2px solid var(--g)}
+textarea::placeholder{color:#9a9daf;opacity:.8}#sb:disabled{opacity:.4;cursor:not-allowed}
+canvas{width:100%;background:#fff;border-radius:8px}
+</style></head><body><div style="max-width:760px;margin:auto;padding:12px 16px 0;text-align:right"><button id="lang" onclick="flip()">English</button></div><main id="m"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script>
+const Q=[ // [ຄໍາຖາມ, ຄໍາຕອບ..., index ທີ່ຖືກ]
+["KoboToolbox ໃຊ້ເຮັດຫຍັງເປັນຫຼັກ?",["ຕັດຕໍ່ວິດີໂອ","ເກັບ ແລະ ຈັດການຂໍ້ມູນດ້ວຍແບບຟອມ","ເຮັດບັນຊີເງິນເດືອນ"],1],
+["ສ້າງແບບຟອມໃໝ່ຕ້ອງກົດປຸ່ມໃດ?",["NEW","DEPLOY","DOWNLOADS"],0],
+["ກ່ອນເກັບຂໍ້ມູນຈິງ ຕ້ອງເຮັດຫຍັງກັບແບບຟອມ?",["Archive","Delete","Deploy"],2],
+["ຄໍາຖາມແບບໃດໃຫ້ເລືອກໄດ້ຄໍາຕອບດຽວ?",["Select Many","Select One","Text"],1],
+["Skip logic ໃຊ້ເພື່ອຫຍັງ?",["ສະແດງຄໍາຖາມຕາມເງື່ອນໄຂ","ປ່ຽນສີແບບຟອມ","ລຶບຂໍ້ມູນ"],0],
+["Validation criteria ຊ່ວຍຫຍັງ?",["ເພີ່ມຄວາມໄວອິນເຕີເນັດ","ແປພາສາ","ກວດຄ່າທີ່ປ້ອນໃຫ້ຢູ່ໃນເງື່ອນໄຂ"],2],
+["ມາດຕະຖານໄຟລ໌ທີ່ໃຊ້ສ້າງແບບຟອມດ້ວຍ Excel ຄື?",["CSVForm","XLSForm","DocForm"],1],
+["ແອັບໃດໃຊ້ເກັບຂໍ້ມູນອອບລາຍໃນ Android?",["KoboCollect","Google Maps","Zoom"],0],
+["ຄໍາຖາມແບບໃດໃຊ້ເກັບພິກັດທີ່ຕັ້ງ?",["Range","Note","Point (GPS)"],2],
+["ເບິ່ງ ແລະ ດາວໂຫຼດຂໍ້ມູນທີ່ສົ່ງເຂົ້າໄດ້ຢູ່ໃສ?",["ແທັບ FORM","ແທັບ DATA","ແທັບ SETTINGS"],1]];
+const P={};"ນະຄອນຫຼວງວຽງຈັນ:ຈັນທະບູລີ,ສີໂຄດຕະບອງ,ໄຊເສດຖາ,ສີສັດຕະນາກ,ນາຊາຍທອງ,ໄຊທານີ,ຫາດຊາຍຟອງ,ສັງທອງ,ປາກງື່ມ;ຜົ້ງສາລີ:ຜົ້ງສາລີ,ໃໝ່,ຂວາ,ສໍາພັນ,ບຸນເໜືອ,ຍອດອູ,ບຸນໃຕ້;ຫຼວງນໍ້າທາ:ຫຼວງນໍ້າທາ,ສິງ,ລອງ,ວຽງພູຄາ,ນາແລ;ອຸດົມໄຊ:ໄຊ,ຫຼາ,ນາໝໍ້,ງາ,ແບ່ງ,ຮຸນ,ປາກແບ່ງ;ບໍ່ແກ້ວ:ຫ້ວຍຊາຍ,ຕົ້ນເຜິ້ງ,ເມິງ,ຜາອຸດົມ,ປາກທາ;ຫຼວງພະບາງ:ຫຼວງພະບາງ,ຊຽງເງິນ,ນານ,ປາກອູ,ນໍ້າບາກ,ງອຍ,ປາກແຊງ,ໂພນໄຊ,ຈອມເພັດ,ວຽງຄໍາ,ພູຄູນ,ໂພນທອງ;ຫົວພັນ:ຊໍາເໜືອ,ຊຽງຄໍ້,ວຽງທອງ,ວຽງໄຊ,ຫົວເມືອງ,ຊໍາໃຕ້,ສົບເບົາ,ແອດ,ກວັນ,ຊ່ອນ;ໄຊຍະບູລີ:ໄຊຍະບູລີ,ຄອບ,ຫົງສາ,ເງິນ,ຊຽງຮ່ອນ,ພຽງ,ປາກລາຍ,ແກ່ນທ້າວ,ບໍ່ແຕນ,ທົ່ງມີໄຊ,ໄຊສະຖານ;ຊຽງຂວາງ:ແປກ,ຄໍາ,ໜອງແຮດ,ຄູນ,ໝອກໃໝ່,ພູກູດ,ຜາໄຊ;ແຂວງວຽງຈັນ:ໂພນໂຮງ,ທຸລະຄົມ,ແກ້ວອຸດົມ,ກາສີ,ວັງວຽງ,ເຟືອງ,ຊະນະຄາມ,ແມດ,ວຽງຄໍາ,ຫີນເຫີບ,ໝື່ນ;ບໍລິຄໍາໄຊ:ປາກຊັນ,ທ່າພະບາດ,ປາກກະດິງ,ບໍລິຄັນ,ຄໍາເກີດ,ວຽງທອງ,ໄຊຈໍາພອນ;ຄໍາມ່ວນ:ທ່າແຂກ,ມະຫາໄຊ,ໜອງບົກ,ຫີນບູນ,ຍົມມະລາດ,ບົວລະພາ,ນາກາຍ,ເຊບັ້ງໄຟ,ໄຊບົວທອງ,ຄູນຄໍາ;ສະຫວັນນະເຂດ:ໄກສອນ ພົມວິຫານ,ອຸທຸມພອນ,ອາດສະພັງທອງ,ພີນ,ເຊໂປນ,ນອງ,ທ່າປາງທອງ,ສອງຄອນ,ຈໍາພອນ,ຊົນນະບູລີ,ໄຊບູລີ,ວິລະບູລີ,ອາດສະພອນ,ໄຊພູທອງ,ພະລານໄຊ;ສາລະວັນ:ສາລະວັນ,ຕະໂອ້ຍ,ຕຸ້ມລານ,ລະຄອນເພັງ,ວາປີ,ຄົງເຊໂດນ,ເລົ່າງາມ,ສະໝ້ວຍ;ເຊກອງ:ລະມາມ,ກະລຶມ,ດາກຈຶງ,ທ່າແຕງ;ຈໍາປາສັກ:ປາກເຊ,ຊະນະສົມບູນ,ບາຈຽງຈະເລີນສຸກ,ປາກຊ່ອງ,ປະທຸມພອນ,ໂພນທອງ,ຈໍາປາສັກ,ສຸຂຸມາ,ມູນລະປະໂມກ,ໂຂງ;ອັດຕະປື:ໄຊເສດຖາ,ສາມັກຄີໄຊ,ສະໜາມໄຊ,ຊານໄຊ,ພູວົງ;ໄຊສົມບູນ:ອະນຸວົງ,ທ່າໂທມ,ລ້ອງແຈ້ງ,ລ້ອງຊານ,ຮົ່ມ".split(";").forEach(x=>{const[a,b]=x.split(":");P[a]=b.split(",")});
+const F={prov:"ແຂວງ",dist:"ເມືອງ",place:"ສະຖານທີ່",date:"ວັນທີ",name:"ຊື່ ແລະ ນາມສະກຸນ",sex:"ເພດ",pos:"ຕໍາແໜ່ງ",org:"ມາຈາກພາກສ່ວນ"};
+const $=s=>document.querySelector(s),m=$("#m"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const btn=(t,f,c="")=>`<button class="${c}" onclick="${f}">${t}</button>`,opts=(a,v)=>a.map(x=>`<option ${x==v?"selected":""}>${esc(x)}</option>`).join("");
+const tbl=r=>`<div class="w"><table>${r.map((x,i)=>"<tr>"+x.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join("")+"</tr>").join("")}</table></div>`;
+let D=[],db=null,cur,n,view="",tab="pre",sel="",auth=false;
+const local=()=>{try{return JSON.parse(localStorage.kb||"[]")}catch{return[]}};
+const ready=(async()=>{try{db=await window.claude?.use("db")}catch{}
+if(db)db.collection("r").onSnapshot(s=>{D=s.docs.map(d=>({...d.data(),id:d.id}));if(view=="admin"&&!$("#save:not([hidden])"))admin()},()=>alertBox("ອ່ານຂໍ້ມູນບໍ່ໄດ້"));else D=local()})();
+function alertBox(t){m.insertAdjacentHTML("afterbegin",`<div class="pop">${t}</div>`)}
+async function put(r){if(db){const{id,...x}=r;await db.doc("r/"+id).set(x)}else{D=D.filter(x=>x.id!=r.id).concat(r);localStorage.kb=JSON.stringify(D)}}
+function home(){view="";m.style.maxWidth="";m.innerHTML=`<div class="k"><h1>ການອົບຮົມ: ສ້າງແບບຟອມເກັບກໍາຂໍ້ມູນດ້ວຍ KoboToolbox</h1>
+<p>KoboToolbox ເປັນເຄື່ອງມືເກັບ, ຈັດການ ແລະ ເບິ່ງຂໍ້ມູນ ໃຊ້ໄດ້ທັງອອນລາຍ ແລະ ອອບລາຍ. ເນື້ອໃນ: ສ້າງແບບຟອມ, ຕັ້ງເງື່ອນໄຂ, Deploy, ເກັບຂໍ້ມູນ ແລະ ສົ່ງອອກ.</p>
+<h3>ປຽບທຽບ kf ແລະ kc</h3><p>ທັງສອງເປັນສ່ວນປະກອບຂອງລະບົບດຽວກັນ: kf (KPI) ຄືໜ້າເວັບ, kc (KoBoCAT) ຄືສ່ວນຮັບຂໍ້ມູນ. ເຊີເວີສາທາລະນະມີ Global (ສະຫະລັດ) ແລະ EU (ໄອແລນ).</p>
+${tbl([["ຫົວຂໍ້","kf.kobotoolbox.org","kc.kobotoolbox.org"],["ຈຸດດີ","ໜ້າຈໍທັນສະໄໝ; ສ້າງ, Deploy, ວິເຄາະ ໄດ້ໃນບ່ອນດຽວ","ໃຊ້ເປັນ URL ໃຫ້ KoboCollect ສົ່ງຂໍ້ມູນ"],["ຈຸດອ່ອນ","ບໍ່ແມ່ນ URL ສໍາລັບຕັ້ງຄ່າ KoboCollect; ຕ້ອງມີເນັດເມື່ອອອກແບບ","ບໍ່ເໝາະໃຊ້ສ້າງ ຫຼື ຈັດການແບບຟອມ; ໜ້າເວັບເກົ່າເລີກໃຊ້"]])}
+<p><small>ຮຽບຮຽງຈາກປະສົບການນໍາໃຊ້ຕົວຈິງ ແລະ ແຫຼ່ງຂໍ້ມູນຂອງ ຜູ້ພັດທະນາຊອບແວ</small></p>
+<div class="row">${btn("🔒 ຜູ້ຄວບຄຸມການປະເມີນ","login()","p")}${btn("ປະເມີນກ່ອນ","info('pre')","p")}${btn("ປະເມີນຫຼັງ","info('post')","p")}</div><div id="lg"></div></div>`}
+function login(){$("#lg").innerHTML=`<div class="row"><input id="pw" type="password" onkeydown="if(event.key=='Enter')this.nextElementSibling.click()" placeholder="ລະຫັດ">${btn("ເຂົ້າ","$('#pw').value=='0206553344'?(auth=true,admin()):alertBox('ລະຫັດບໍ່ຖືກ')","p")}</div>`}
+function info(t){cur={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),type:t,ans:[]};
+m.innerHTML=`<div class="k"><h1>ຂໍ້ມູນທົ່ວໄປ (${t=="pre"?"ກ່ອນ":"ຫຼັງ"})</h1>${Object.entries(F).map(([k,v])=>`<label>${v}${k=="prov"?`<select id="prov" onchange="$('#dist').innerHTML='<option value=&quot;&quot;>'+tr('-- ເລືອກ --')+'</option>'+opts(P[this.value]||[])"><option value="">-- ເລືອກ --</option>${opts(Object.keys(P))}</select>`:k=="dist"?'<select id="dist"><option value="">-- ເລືອກ --</option></select>':k=="sex"?'<select id="sex"><option value="">-- ເລືອກ --</option><option>ຍິງ</option><option>ຊາຍ</option></select>':`<input id="${k}" type="${k=="date"?"date":"text"}">`}</label>`).join("")}<div class="row">${btn("ກັບຄືນ","home()")}${btn("ເລີ່ມ","start()","p")}</div><div id="e"></div></div>`}
+function start(){for(const k in F){cur[k]=$("#"+k).value.trim();if(!cur[k]){$("#e").innerHTML=`<div class="pop">ກະລຸນາຕື່ມ: ${F[k]}</div>`;return}}n=0;quiz()}
+function quiz(){const[q,a]=Q[n];m.innerHTML=`<div style="text-align:right"><b>${n+1}/10</b></div><div class="k"><h3>${q}</h3>${a.map((x,i)=>`<button class="o" onclick="pick(${i})">${x}</button>`).join("")}<div id="nx"></div></div>`}
+function pick(i){if(cur.ans[n]!=null)return;cur.ans[n]=i;const b=[...document.querySelectorAll(".o")],ok=i==Q[n][2],f=cur.sex=="ຍິງ",g=f?"ງາມ":"ຫຼໍ່";b.forEach(x=>x.disabled=true);b[i].classList.add(ok?"ok":"no");
+b[i].insertAdjacentHTML("afterend",`<div class="pop">${ok?`ຄົນກະ${g} ຕອບກະເກັ່ງເນາະ 🎉`:`ເຖິງວ່າຕອບບໍ່ຖືກ ກະຍັງ${g}ຄືເກົ່າ ຖ້າເອົາຄືນຕອນປະເມີນຫຼັງ 💛`}</div>`);
+$("#nx").innerHTML=n<9?btn("ໄປຕໍ່ / Next","n++;quiz()","p"):(cur.type=="post"?'<label>ກະລຸນາຕື່ມຄໍາຄິດເຫັນຂອງທ່ານ ສໍາລັບການຝຶກອົບຮົມໃນຄັ້ງນີ້<textarea id="cm" rows="4" placeholder="• ສິ່ງທີ່ມັກ...&#10;• ສິ່ງທີ່ຄວນປັບປຸງ...&#10;• ຫົວຂໍ້ທີ່ຢາກຮຽນຕື່ມ..." onkeydown="bullet(this,event)" oninput="if(!event.isComposing&&this.value&&!this.value.startsWith(\'•\'))this.setRangeText(\'• \',0,0);$(\'#sb\').disabled=!lines(this.value).length"></textarea></label>':"")+`<button id="sb" class="p" onclick="send(this)" ${cur.type=="post"?"disabled":""}>ສົ່ງ / Submit</button>`}
+function bullet(t,e){if(e.key!="Enter"||e.isComposing)return;e.preventDefault();t.setRangeText("\n• ",t.selectionStart,t.selectionEnd,"end");t.oninput(e)}
+const lines=s=>(s||"").split("\n").map(x=>x.replace(/^[•\-\s]+/,"")).filter(Boolean);
+async function send(b){b.disabled=true;cur.cm=lines($("#cm")?.value);try{await ready;await put(cur)}catch{b.disabled=false;alertBox("ສົ່ງບໍ່ສໍາເລັດ. ກະລຸນາເຂົ້າລະບົບ ແລ້ວລອງໃໝ່");return}
+const f=cur.sex=="ຍິງ";m.innerHTML=`<div class="k" style="text-align:center"><svg viewBox="0 0 200 250" width="220" role="img" aria-label="ກາຕູນນົບ">
+<path d="M62 215L75 150H125L138 215Z" fill="${f?"#7b2d5e":"#2e3a8c"}"/><path d="M64 202H136M67 189H133" stroke="#e0b54a" stroke-width="6"/>
+<path d="M70 108Q100 92 130 108L125 155H75Z" fill="#fff4dc" stroke="#c99a2e"/><path d="M76 105L126 152" stroke="#c99a2e" stroke-width="13"/>
+<circle cx="100" cy="62" r="34" fill="#f2c19b"/><path d="M66 62Q64 22 100 24Q138 22 134 62Q118 38 66 62" fill="#22181c"/>${f?'<circle cx="100" cy="21" r="13" fill="#22181c"/><circle cx="112" cy="20" r="5" fill="#ffd34d"/>':""}
+<path d="M84 66q6-7 12 0M104 66q6-7 12 0M88 79q12 11 24 0" fill="none" stroke="#22181c" stroke-width="3"/>
+<path d="M74 118L97 135M126 118L103 135" stroke="#f2c19b" stroke-width="10" stroke-linecap="round"/><path d="M100 105L90 138H110Z" fill="#f2c19b" stroke="#a9714f"/></svg>
+<h1>ຂອບໃຈຫຼາຍໆເດີ້ 🙏</h1><p>${esc(cur.name)} ໄດ້ ${score(cur)}/10 ຄະແນນ</p>${btn("ໜ້າຫຼັກ","home()","p")}</div>`}
+const score=r=>r.ans.filter((a,i)=>a==Q[i][2]).length,good=t=>D.filter(r=>r.type==t&&!r.rej);
+function stat(t){const d=good(t),c=d.length;return{c,avg:c?d.reduce((s,r)=>s+score(r),0)/c:0,q:Q.map((q,i)=>c?Math.round(d.filter(r=>r.ans[i]==q[2]).length/c*100):0),pass:c?Math.round(d.filter(r=>score(r)>=6).length/c*100):0}}
+function chart(types,L=lang){const c=document.createElement("canvas");c.width=700;c.height=320;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,700,320);x.font="14px sans-serif";
+types.forEach((t,j)=>{const s=stat(t),col=t=="pre"?"#c99a2e":"#2e3a8c",w=types.length>1?22:40;s.q.forEach((v,i)=>{x.fillStyle=col;x.fillRect(45+i*65+j*w,270-v*2.3,w-2,v*2.3);x.fillStyle="#222";x.fillText(v,45+i*65+j*w,264-v*2.3)});x.fillStyle=col;x.fillText("■ "+tr(t=="pre"?"ກ່ອນ":"ຫຼັງ",L)+" (%)",180+j*220,310)});
+x.fillStyle="#222";Q.forEach((q,i)=>x.fillText("Q"+(i+1),52+i*65,290));return c}
+function report(t,L=lang){const ts=t=="sum"?["pre","post"]:[t],S=ts.map(stat),H=ts.map(x=>x=="pre"?"ກ່ອນ":"ຫຼັງ");
+const sum=[["ຕົວຊີ້ວັດ",...H],["ຈໍານວນຄົນ",...S.map(s=>s.c)],["ຄະແນນສະເລ່ຍ /10",...S.map(s=>s.avg.toFixed(2))],["ຜ່ານ ≥6 (%)",...S.map(s=>s.pass)]];
+const per=[["ຄໍາຖາມ",...H.map(h=>h+" % ຖືກ")],...Q.map((q,i)=>[(i+1)+". "+q[0],...S.map(s=>s.q[i])])];
+const last=S.at(-1),rank=last.q.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),name=([v,i])=>`Q${i+1} ${Q[i][0]} (${v}%)`;
+let an=[];if(!S.every(s=>s.c))an=["ຂໍ້ມູນຍັງບໍ່ພຽງພໍສໍາລັບວິເຄາະ"];else{if(t=="sum")an.push(`ຄະແນນສະເລ່ຍປ່ຽນແປງ${S[1].avg>S[0].avg?"ດີຂື້ນ":S[1].avg<S[0].avg?"ຫຼຸດລົງ":""} ${(S[1].avg-S[0].avg).toFixed(2)} ຄະແນນ (ປຽບທຽບລະດັບກຸ່ມ)`);
+an.push("3 ຄໍາຖາມທີ່ໄດ້ຄະແນນສູງສຸດ: "+rank.slice(0,3).map(name).join("; "),"3 ຄໍາຖາມທີ່ໄດ້ຄະແນນຕໍ່າສຸດ: "+rank.slice(-3).map(name).join("; "));
+const weak=rank.filter(r=>r[0]<60);an.push(weak.length?"ຄໍາແນະນໍາ: ທົບທວນ ແລະ ຝຶກປະຕິບັດຕື່ມໃນ "+weak.map(r=>"Q"+(r[1]+1)).join(", "):"ຄໍາແນະນໍາ: ຜົນໂດຍລວມດີ, ຄັ້ງຕໍ່ໄປເພີ່ມເນື້ອໃນຂັ້ນສູງ")}
+const cm=ts.includes("post")?good("post").flatMap(r=>r.cm||[]):[];const T=x=>tr(x,L),tt=a=>a.map(x=>x.map(T));return{sum:tt(sum),per:tt(per),an:an.map(T),cm,ts,L,title:T("ບົດລາຍງານການປະເມີນ "+H.join(" - "))}}
+const TH=[["⏱️","ເວລາ",/ເວລາ|ມື້|ຊົ່ວໂມງ|time|day|hour/i],["💻","ການຝຶກປະຕິບັດ",/ປະຕິບັດ|ຝຶກຫັດ|ຕົວຢ່າງ|practi|exercise|example/i],["📚","ເນື້ອໃນ",/ເນື້ອ|ຫົວຂໍ້|ບົດຮຽນ|content|topic|advanced/i],["👩‍🏫","ວິທະຍາກອນ ແລະ ການສອນ",/ວິທະຍາກອນ|ຄູ|ສອນ|ອະທິບາຍ|trainer|teach|explain/i],["🏨","ສະຖານທີ່ ແລະ ອຸປະກອນ",/ສະຖານທີ່|ຫ້ອງ|ອິນເຕີເນັດ|ເນັດ|ອຸປະກອນ|ອາຫານ|venue|room|internet|food/i],["💬","ອື່ນໆ",/(?:)/]];
+function themes(cm,L=lang){if(!cm.length)return"";const g=TH.map(()=>[]);cm.forEach(c=>g[TH.findIndex(t=>t[2].test(c))].push(c));return `<h4>${tr("ສັງລວມຄໍາຄິດເຫັນ",L)} (${cm.length})</h4>`+g.map((a,i)=>[a,TH[i]]).filter(x=>x[0].length||x[1][1]=="ອື່ນໆ").sort((a,b)=>(a[1][1]=="ອື່ນໆ")-(b[1][1]=="ອື່ນໆ")||b[0].length-a[0].length).map(([a,[icon,name]])=>{const p=Math.round(a.length/cm.length*100);return `<div style="border:1px solid var(--l);border-radius:14px;padding:10px 14px;margin:8px 0"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:1.8rem">${icon}</span><b style="flex:1">${tr(name,L)}</b><b style="font-size:1.3rem;color:#c99a2e">${a.length} · ${p}%</b></div><div style="height:10px;border-radius:5px;background:var(--l)"><div style="height:10px;border-radius:5px;width:${p}%;background:#c99a2e"></div></div><ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`}).join("")}
+function cards(r){return r.an.map(x=>{const[icon,c]=/ສູງສຸດ|Top 3/.test(x)?["🏆","#1f8a5b"]:/ຕໍ່າສຸດ|Bottom 3/.test(x)?["📌","#d0483f"]:/ຄໍາແນະນໍາ|Recommendation/.test(x)?["💡","#c99a2e"]:["📈","#2e3a8c"];const i=x.indexOf(": "),split=r.L!="both"&&i>0;
+const body=split?`<b>${esc(x.slice(0,i))}</b><ul>${x.slice(i+2).split("; ").map(v=>`<li>${esc(v)}</li>`).join("")}</ul>`:`<b>${esc(x)}</b>`;
+return `<div style="display:flex;gap:12px;border:1px solid var(--l);border-left:6px solid ${c};border-radius:14px;padding:12px 14px;margin:8px 0"><span style="font-size:1.6rem">${icon}</span><div style="flex:1">${body}</div></div>`}).join("")}
+const html=r=>`<h3>${r.title}</h3>${tbl(r.sum)}<h4>${tr("ຜົນຄະແນນຕາມຫົວຂໍ້ຄໍາຖາມ",r.L)}</h4>${tbl(r.per)}<h4>${tr("ການວິເຄາະ",r.L)}</h4>${cards(r)}${themes(r.cm,r.L)}`;
+async function exp(f){if(!f)return;try{const dl=await window.claude?.use("downloads"),r=report(tab,rl),T=x=>tr(x,rl);let data;
+const people=[[...Object.values(F),"ປະເພດ","ຄະແນນ","ສະຖານະ"].map(T),...D.filter(x=>tab=="sum"||x.type==tab).map(x=>[...Object.keys(F).map(k=>x[k]),T(x.type=="pre"?"ປະເມີນກ່ອນ":"ປະເມີນຫຼັງ"),score(x),x.rej?T("ປະຕິເສດແລ້ວ"):""])];
+if(f=="xlsx"){const w=XLSX.utils.book_new();const sn=rl=="lo"?["ສັງລວມ","ລາຍຂໍ້","ວິເຄາະ","ຂໍ້ມູນ"]:["Summary","By question","Analysis","Data"];[r.sum,r.per,r.an.concat(r.cm).map(x=>[x]),people].forEach((a,i)=>XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(a),sn[i]));data=XLSX.write(w,{type:"array",bookType:"xlsx"})}
+else if(f=="docx"){const X=docx,p=(t,o={})=>new X.Paragraph({text:String(t),...o}),T=a=>new X.Table({width:{size:100,type:"pct"},rows:a.map(x=>new X.TableRow({children:x.map(c=>new X.TableCell({children:[p(c)]}))}))}),b=x=>p(x,{bullet:{level:0}}),img=Uint8Array.from(atob(chart(r.ts,rl).toDataURL().split(",")[1]),c=>c.charCodeAt(0));
+data=await X.Packer.toBlob(new X.Document({sections:[{children:[p(r.title,{heading:"Heading1"}),T(r.sum),p(""),T(r.per),new X.Paragraph({children:[new X.ImageRun({data:img,transformation:{width:580,height:265}})]}),...r.an.map(b),...r.cm.map(b)]}]}))}
+else{const d=document.createElement("div");d.style.cssText="position:absolute;left:-9999px;width:760px;padding:20px;background:#fff;color:#000;--l:#999";d.innerHTML=html(r);d.append(chart(r.ts,rl));document.body.append(d);const c=await html2canvas(d);d.remove();const pdf=new jspdf.jsPDF(),h=c.height*190/c.width;for(let y=0;y<h;y+=277){if(y)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.9),"JPEG",10,10-y,190,h)}data=pdf.output("blob")}
+const filename=`kobo-report-${tab}.${f}`;if(dl)await dl.save({filename,data});else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}catch(e){if(e.code!="declined"){alertBox(tr("ສົ່ງອອກບໍ່ສໍາເລັດ")+" ("+esc(e.code||e.message)+")");scrollTo(0,0)}}}
+function admin(){if(!auth)return home();view="admin";const list=D.filter(r=>r.type==tab);
+m.innerHTML=`<div class="row">${[["pre","ປະເມີນກ່ອນ"],["post","ປະເມີນຫຼັງ"],["sum","ສັງລວມ"]].map(([k,v])=>btn(v,`tab='${k}';sel='';admin()`,tab==k?"p":"")).join("")}${btn("ອອກ","auth=false;home()")}</div>
+<div class="k">${tab=="sum"?"":grid(list)}<div class="row">${tab=="sum"?"":btn("📊 ເບິ່ງກຣາບ","$('#g').hidden=!$('#g').hidden")}<select onchange="rl=this.value" title="Report language">${[["lo","ລາວ"],["en","ອັງກິດ"],["both","ລາວ-ອັງກິດ"]].map(([v,t])=>`<option value="${v}" ${rl==v?"selected":""}>${t}</option>`).join("")}</select><select onchange="exp(this.value);this.value=''"><option value="">⬇ ສົ່ງອອກບົດລາຍງານ</option><option value="docx">Word</option><option value="xlsx">Excel</option><option value="pdf">PDF</option></select></div><div id="g" ${tab=="sum"?"":"hidden"}></div>${tab=="sum"?html(report("sum"))+ranking():tab=="post"?themes(good("post").flatMap(r=>r.cm||[])):""}</div>`;
+$("#g").append(chart(tab=="sum"?["pre","post"]:[tab]));if(sel)detail();find();m.style.maxWidth="1200px"}
+let flt="",rl="lo";
+function ranking(){const all={};["pre","post"].forEach(t=>good(t).sort((a,b)=>parseInt(a.id)-parseInt(b.id)).forEach(r=>{const k=r.name.trim().replace(/\s+/g," ").toLowerCase();(all[k]??={name:r.name})[t]=score(r)}));
+const bar=(v,t,c)=>`<div style="display:flex;gap:8px;align-items:center;font-size:.85rem"><span style="width:48px">${tr(t)}</span><div style="flex:1;height:12px;background:var(--l);border-radius:6px"><div style="height:12px;border-radius:6px;width:${(v??0)*10}%;background:${c}"></div></div><span style="width:44px">${v==null?"–":v+"/10"}</span></div>`;
+return `<h4>${tr("ທຽບຄະແນນລວມຂອງຜູ້ເຂົ້າຮ່ວມ")}</h4>`+Object.values(all).sort((a,b)=>(b.post??-1)-(a.post??-1)||(b.pre??-1)-(a.pre??-1)).map((p,i)=>`<div style="margin:10px 0"><b>${i+1}. ${esc(p.name)}</b>${bar(p.pre,"ກ່ອນ","#c99a2e")}${bar(p.post,"ຫຼັງ","var(--a)")}</div>`).join("")}
+function grid(list){const cell=(v,c="")=>`<td class="${c}">${esc(v)}</td>`;return `<input placeholder="ຄົ້ນຫາ" value="${esc(flt)}" oninput="flt=this.value;find()"> <b>${list.length}</b><div class="w grid"><table><thead><tr>${[...Object.values(F),...Q.map((q,i)=>(i+1)+". "+q[0])].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr class="${r.id==sel?"on":""} ${r.rej?"rej":""}" data-id="${esc(r.id)}" onclick="sel=this.dataset.id;admin();$('#d').scrollIntoView()">${Object.keys(F).map(k=>cell(r[k])).join("")}${Q.map((q,i)=>cell(q[1][r.ans[i]]??"",r.ans[i]==q[2]?"g":"r")).join("")}</tr>`).join("")}</tbody></table></div><div id="d"></div>`}
+function find(){const k=flt.toLowerCase();document.querySelectorAll(".grid tbody tr").forEach(t=>t.hidden=!t.textContent.toLowerCase().includes(k))}
+function detail(){const r=D.find(x=>x.id==sel);if(!r)return;$("#d").innerHTML=`<div class="row">${btn("✖ ປິດ ກັບຄືນຕາຕະລາງ","sel='';admin()","p")}</div>`+Object.entries(F).map(([k,v])=>`<label>${v}<input data-k="${k}" value="${esc(r[k])}" disabled></label>`).join("")+Q.map((q,i)=>`<label>${i+1}. ${q[0]}<select data-i="${i}" disabled>${q[1].map((a,j)=>`<option value="${j}" ${r.ans[i]==j?"selected":""}>${a}</option>`).join("")}</select></label>`).join("")+(r.cm?.length?"<ul>"+r.cm.map(x=>`<li>${esc(x)}</li>`).join("")+"</ul>":"")+`<div class="row">${btn("✏️ ແກ້ໄຂ","edit()")}<button id="save" class="p" onclick="save()" hidden>💾 ບັນທຶກ</button>${btn(r.rej?"ຍົກເລີກການປະຕິເສດ":"ປະຕິເສດ","reject()")}${btn("✖ ປິດ ກັບຄືນຕາຕະລາງ","sel='';admin()")}</div>`}
+function edit(){document.querySelectorAll("#d [disabled]").forEach(x=>x.disabled=false);$("#save").hidden=false}
+async function write(r){try{await put(r);$("#save").hidden=true;admin()}catch{alertBox("ບັນທຶກບໍ່ໄດ້")}}
+function save(){const r={...D.find(x=>x.id==sel)};r.ans=[...r.ans];document.querySelectorAll("[data-k]").forEach(x=>r[x.dataset.k]=x.value);document.querySelectorAll("[data-i]").forEach(x=>r.ans[x.dataset.i]=+x.value);write(r)}
+function reject(){const r=D.find(x=>x.id==sel);write({...r,rej:!r.rej})}
+let lang="lo";
+const E={},add=t=>t.trim().split("\n").forEach(l=>{const[a,b]=l.split("|");E[a]=b});
+add(`ການອົບຮົມ: ສ້າງແບບຟອມເກັບກໍາຂໍ້ມູນດ້ວຍ KoboToolbox|Training: Building data collection forms with KoboToolbox
+KoboToolbox ເປັນເຄື່ອງມືເກັບ, ຈັດການ ແລະ ເບິ່ງຂໍ້ມູນ ໃຊ້ໄດ້ທັງອອນລາຍ ແລະ ອອບລາຍ. ເນື້ອໃນ: ສ້າງແບບຟອມ, ຕັ້ງເງື່ອນໄຂ, Deploy, ເກັບຂໍ້ມູນ ແລະ ສົ່ງອອກ.|KoboToolbox collects, manages and displays data, online and offline. Topics: form building, logic, deployment, data collection and export.
+ປຽບທຽບ kf ແລະ kc|Comparing kf and kc
+ທັງສອງເປັນສ່ວນປະກອບຂອງລະບົບດຽວກັນ: kf (KPI) ຄືໜ້າເວັບ, kc (KoBoCAT) ຄືສ່ວນຮັບຂໍ້ມູນ. ເຊີເວີສາທາລະນະມີ Global (ສະຫະລັດ) ແລະ EU (ໄອແລນ).|Both are parts of one system: kf (KPI) is the web interface, kc (KoBoCAT) receives data. The public servers are Global (US) and EU (Ireland).
+ຫົວຂໍ້|Aspect
+ຈຸດດີ|Strengths
+ຈຸດອ່ອນ|Weaknesses
+ໜ້າຈໍທັນສະໄໝ; ສ້າງ, Deploy, ວິເຄາະ ໄດ້ໃນບ່ອນດຽວ|Modern interface; build, deploy and analyse in one place
+ໃຊ້ເປັນ URL ໃຫ້ KoboCollect ສົ່ງຂໍ້ມູນ|Server URL for KoboCollect submissions
+ບໍ່ແມ່ນ URL ສໍາລັບຕັ້ງຄ່າ KoboCollect; ຕ້ອງມີເນັດເມື່ອອອກແບບ|Not the KoboCollect server URL; internet needed to design forms
+ບໍ່ເໝາະໃຊ້ສ້າງ ຫຼື ຈັດການແບບຟອມ; ໜ້າເວັບເກົ່າເລີກໃຊ້|Not for building or managing forms; old web interface retired
+ຮຽບຮຽງຈາກປະສົບການນໍາໃຊ້ຕົວຈິງ ແລະ ແຫຼ່ງຂໍ້ມູນຂອງ ຜູ້ພັດທະນາຊອບແວ|Compiled from practical experience and the software developer’s sources
+🔒 ຜູ້ຄວບຄຸມການປະເມີນ|🔒 Assessment admin
+ປະເມີນກ່ອນ|Pre-test
+ປະເມີນຫຼັງ|Post-test
+ລະຫັດ|Password
+ເຂົ້າ|Enter
+ລະຫັດບໍ່ຖືກ|Wrong password
+ແຂວງ|Province
+ເມືອງ|District
+ສະຖານທີ່|Venue
+ວັນທີ|Date
+ຊື່ ແລະ ນາມສະກຸນ|Full name
+ເພດ|Gender
+ຕໍາແໜ່ງ|Position
+ມາຈາກພາກສ່ວນ|Organisation
+-- ເລືອກ --|-- Select --
+ຍິງ|Female
+ຊາຍ|Male
+ກັບຄືນ|Back
+ເລີ່ມ|Start
+ໄປຕໍ່ / Next|Next
+ສົ່ງ / Submit|Submit
+ຄໍາຄິດເຫັນສໍາລັບການອົບຮົມຄັ້ງຕໍ່ໄປ (ຖ້າມີ, ແຖວລະ 1 ຂໍ້)|Comments for the next training (optional, one per line)
+ຂອບໃຈຫຼາຍໆເດີ້ 🙏|Thank you very much 🙏
+ໜ້າຫຼັກ|Home
+ສັງລວມ|Summary
+ອອກ|Log out
+📊 ເບິ່ງກຣາບ|📊 Chart
+⬇ ສົ່ງອອກບົດລາຍງານ|⬇ Export report
+✏️ ແກ້ໄຂ|✏️ Edit
+💾 ບັນທຶກ|💾 Save
+ປະຕິເສດ|Reject
+ຍົກເລີກການປະຕິເສດ|Undo rejection
+ຜົນຄະແນນຕາມຫົວຂໍ້ຄໍາຖາມ|Results by question
+ການວິເຄາະ|Analysis
+ຄໍາຄິດເຫັນ|Comments
+ຕົວຊີ້ວັດ|Indicator
+ຄໍາຖາມ|Question
+ຈໍານວນຄົນ|Participants
+ຄະແນນສະເລ່ຍ /10|Average score /10
+ຜ່ານ ≥6 (%)|Passed ≥6 (%)
+ກ່ອນ|Before
+ຫຼັງ|After
+ກ່ອນ % ຖືກ|Before % correct
+ຫຼັງ % ຖືກ|After % correct
+ຂໍ້ມູນຍັງບໍ່ພຽງພໍສໍາລັບວິເຄາະ|Not enough data to analyse
+ອ່ານຂໍ້ມູນບໍ່ໄດ້|Could not read data
+ສົ່ງບໍ່ສໍາເລັດ. ກະລຸນາເຂົ້າລະບົບ ແລ້ວລອງໃໝ່|Submission failed. Please sign in and try again
+ບັນທຶກບໍ່ໄດ້|Could not save
+ສົ່ງອອກບໍ່ສໍາເລັດ|Export failed
+ຄົ້ນຫາ|Search
+ທຽບຄະແນນລວມຂອງຜູ້ເຂົ້າຮ່ວມ|Total score by participant
+ເວລາ|Time
+ການຝຶກປະຕິບັດ|Hands-on practice
+ເນື້ອໃນ|Content
+ວິທະຍາກອນ ແລະ ການສອນ|Trainers and teaching
+ສະຖານທີ່ ແລະ ອຸປະກອນ|Venue and equipment
+ອື່ນໆ|Other
+ສັງລວມຄໍາຄິດເຫັນ|Comment summary
+ປະເພດ|Type
+ລາວ|Lao
+ອັງກິດ|English
+ລາວ-ອັງກິດ|Lao-English
+✖ ປິດ ກັບຄືນຕາຕະລາງ|✖ Close and return to table
+ເບິ່ງ|View
+ສະຖານະ|Status
+ຄະແນນ|Score
+ປະຕິເສດແລ້ວ|Rejected
+ປົກກະຕິ|Active`);
+const QE=`What is KoboToolbox mainly used for?|Video editing|Collecting and managing data with forms|Payroll accounting
+Which button creates a new form?|NEW|DEPLOY|DOWNLOADS
+What must you do to a form before collecting real data?|Archive|Delete|Deploy
+Which question type allows only one answer?|Select Many|Select One|Text
+What is skip logic for?|Showing questions based on conditions|Changing form colours|Deleting data
+How do validation criteria help?|Faster internet|Translation|Checking that entries meet conditions
+Which standard is used to build forms in Excel?|CSVForm|XLSForm|DocForm
+Which Android app collects data offline?|KoboCollect|Google Maps|Zoom
+Which question type records a location?|Range|Note|Point (GPS)
+Where do you view and download submissions?|FORM tab|DATA tab|SETTINGS tab`.split("\n");
+Q.forEach((q,i)=>{const e=QE[i].split("|");E[q[0]]=e[0];q[1].forEach((a,j)=>E[a]=e[j+1])});
+const RX=[[/^ຄົນກະ.* ຕອບກະເກັ່ງເນາະ 🎉$/,"Great answer, well done! 🎉"],[/^ເຖິງວ່າຕອບບໍ່ຖືກ.*$/,"Not correct, but you still look great. Try again in the post-test 💛"],[/^ຂໍ້ມູນທົ່ວໄປ \(ກ່ອນ\)$/,"Your details (pre-test)"],[/^ຂໍ້ມູນທົ່ວໄປ \(ຫຼັງ\)$/,"Your details (post-test)"],[/^ກະລຸນາຕື່ມ: (.*)$/,(_,a)=>"Please fill in: "+(E[a]||a)],[/^(.*) ໄດ້ (\d+)\/10 ຄະແນນ$/,"$1 scored $2/10"],[/^ເລືອກຂໍ້ມູນທີ່ສົ່ງເຂົ້າ \((\d+)\)$/,"Select a submission ($1)"],[/^(\d+\. )(.*)$/,(_,a,b)=>a+(E[b]||b)],[/^ບົດລາຍງານການປະເມີນ (.*)$/,(_,a)=>"Assessment report: "+a.replace("ກ່ອນ","Before").replace("ຫຼັງ","After")],[/^ຄະແນນສະເລ່ຍປ່ຽນແປງ(ດີຂື້ນ|ຫຼຸດລົງ)? (\S+) .*$/,(_,d,n)=>"Change in average score"+(d=="ດີຂື້ນ"?" (improved)":d?" (decreased)":"")+": "+n+" points (group level)"],[/^3 (?:ຂໍ້|ຄໍາຖາມທີ່ໄດ້)ຄະແນນ(ສູງ|ຕໍ່າ)ສຸດ: (.*)$/,(_,h,l)=>(h=="ສູງ"?"Top":"Bottom")+" 3 questions: "+l.replace(/(Q\d+) (.*?) (\(\d+%\))/g,(m,n,q,p)=>n+" "+(E[q]||q)+" "+p)],[/^ຄໍາແນະນໍາ: ທົບທວນ.* ໃນ (.*)$/,"Recommendation: review and practise $1"],[/^ຄໍາແນະນໍາ: ຜົນໂດຍລວມດີ.*$/,"Recommendation: good results; add advanced topics next time"]];
+E["• ສິ່ງທີ່ມັກ...\n• ສິ່ງທີ່ຄວນປັບປຸງ...\n• ຫົວຂໍ້ທີ່ຢາກຮຽນຕື່ມ..."]="• What you liked...\n• What should improve...\n• Topics you want to learn next...";
+E["ກະລຸນາຕື່ມຄໍາຄິດເຫັນຂອງທ່ານ ສໍາລັບການຝຶກອົບຮົມໃນຄັ້ງນີ້"]="Please share your comments on this training";
+function tr(v,L=lang){if(L=="lo"||typeof v!="string")return v;if(L=="both"){const e=tr(v,"en");return e==v?v:v+" / "+e}const t=v.trim();if(E[t])return v.replace(t,E[t]);for(const[r,o]of RX)if(r.test(t))return t.replace(r,o);return v}
+function paint(){const w=document.createTreeWalker(m,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){const p=x.parentNode;if(p.closest("#prov,#dist,textarea,#bl"))continue;if(p.tagName=="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.textContent);x._lo??=x.nodeValue;const v=tr(x._lo);if(x.nodeValue!=v)x.nodeValue=v}m.querySelectorAll("[placeholder]").forEach(e=>{e._lo??=e.placeholder;e.placeholder=tr(e._lo)});m.querySelectorAll("#prov>[value=''],#dist>[value='']").forEach(e=>{const v=tr("-- ເລືອກ --");if(e.textContent!=v)e.textContent=v})}
+new MutationObserver(paint).observe(m,{childList:true,subtree:true});
+function flip(){lang=lang=="lo"?"en":"lo";document.documentElement.lang=lang;$("#lang").textContent=lang=="lo"?"English":"ລາວ";if(view=="admin"&&!$("#save:not([hidden])"))admin();paint()}
+home();
+</script></body></html>
